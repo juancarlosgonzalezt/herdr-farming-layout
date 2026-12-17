@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150">
+  <rect width="240" height="150" rx="8" fill="#1e2421"/>
+  <rect x="0" y="0" width="46" height="150" fill="#181d1a"/>
+  <rect x="46" y="0" width="194" height="16" fill="#232a26"/>
+  <!-- Farm strip -->
+  <rect x="46" y="16" width="194" height="58" fill="#8fd3f4"/>
+  <circle cx="218" cy="28" r="7" fill="#ffe57f"/>
+  <ellipse cx="95" cy="54" rx="60" ry="18" fill="#7bc96f"/>
+  <ellipse cx="195" cy="56" rx="65" ry="20" fill="#6ab95e"/>
+  <rect x="46" y="50" width="194" height="24" fill="#8fd16a"/>
+  <!-- Red Barn -->
+  <polygon points="56,36 70,24 84,36" fill="#a83232"/>
+  <rect x="58" y="36" width="24" height="18" fill="#c94040"/>
+  <rect x="66" y="42" width="8" height="12" fill="#5e2b1d"/>
+  <!-- Crop beds & pen -->
+  <rect x="96" y="53" width="34" height="14" rx="2" fill="#7d4f2a"/>
+  <circle cx="104" cy="57" r="2.5" fill="#e64c4c"/>
+  <circle cx="113" cy="57" r="2.5" fill="#e64c4c"/>
+  <circle cx="122" cy="57" r="2.5" fill="#e64c4c"/>
+  <rect x="140" y="53" width="36" height="14" rx="2" fill="#b79161" stroke="#855a34" stroke-width="1.5"/>
+  <ellipse cx="154" cy="60" rx="5" ry="3.5" fill="#ffffff"/>
+  <ellipse cx="166" cy="60" rx="4.5" ry="3.5" fill="#f7d5dc"/>
+  <rect x="186" y="53" width="34" height="14" rx="2" fill="#7d4f2a"/>
+  <circle cx="196" cy="57" r="2.5" fill="#f5c542"/>
+  <circle cx="206" cy="57" r="2.5" fill="#f5c542"/>
+  <circle cx="215" cy="57" r="2.5" fill="#f5c542"/>
+  <!-- Terminal area -->
+  <rect x="52" y="80" width="182" height="58" rx="4" fill="#151917" stroke="#334039"/>
+  <rect x="46" y="141" width="194" height="9" fill="#232a26"/>
+</svg>
