@@ -1,7 +1,16 @@
 'use strict';
 
+/**
+ * Universal Antigravity Telemetry Aggregator
+ * 
+ * Directly reads native session transcripts (~/.gemini/antigravity-cli/brain/<session>/transcript.jsonl)
+ * that exist by default for every Antigravity user.
+ * 
+ * Runs in background every 15 minutes via Herdr timer or on-demand.
+ * Fast, robust, and zero external dependencies.
+ */
+
 const fs = require("fs");
-const readline = require("readline");
 const os = require("os");
 const path = require("path");
 
@@ -47,8 +56,8 @@ function getRate(m) {
 
 function fmtTokens(n) {
   if (!n || n <= 0) return "0";
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
-  if (n >= 1_000) return (n / 1_000).toFixed(0) + "k";
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+  if (n >= 1000) return (n / 1000).toFixed(0) + "k";
   return String(n);
 }
 
@@ -59,7 +68,6 @@ function fmtCost(c) {
 
 async function compute() {
   const home = os.homedir();
-  const traceFile = path.join(home, ".gemini/antigravity-cli/log/lmstudio_traces.jsonl");
   const brainDir = path.join(home, ".gemini/antigravity-cli/brain");
   const outFile = path.join(home, ".config/herdr-app/mods/farm/token_stats.json");
 
@@ -71,70 +79,58 @@ async function compute() {
   let weekly = { tokens: 0, cost: 0, models: {} };
 
   const processRecord = (ts, model, toks) => {
-    if (!toks || toks <= 0 || isNaN(ts)) return;
+    if (!toks || toks <= 0 || isNaN(ts) || ts < weekStart) return;
     const norm = normalizeModel(model);
     const rate = getRate(model);
-    const cost = (toks / 1_000_000) * rate;
+    const cost = (toks / 1000000) * rate;
+
+    weekly.tokens += toks;
+    weekly.cost += cost;
+    weekly.models[norm] = (weekly.models[norm] || 0) + toks;
 
     if (ts >= todayStart) {
       daily.tokens += toks;
       daily.cost += cost;
       daily.models[norm] = (daily.models[norm] || 0) + toks;
     }
-    if (ts >= weekStart) {
-      weekly.tokens += toks;
-      weekly.cost += cost;
-      weekly.models[norm] = (weekly.models[norm] || 0) + toks;
-    }
   };
 
-  if (fs.existsSync(traceFile)) {
-    // Primary source: Antigravity + LM Studio consolidated traces log
-    const rl = readline.createInterface({
-      input: fs.createReadStream(traceFile),
-      crlfDelay: Infinity,
-    });
-
-    for await (const line of rl) {
-      if (!line.trim()) continue;
-      try {
-        const t = JSON.parse(line);
-        const ts = new Date(t.timestamp || t.created_at || t.time).getTime();
-        const toks = (t.total_tokens || ((t.prompt_tokens || 0) + (t.completion_tokens || 0))) || 0;
-        const model = t.model || t.requested_model || "Otro";
-        processRecord(ts, model, toks);
-      } catch (e) {}
-    }
-  } else if (fs.existsSync(brainDir)) {
-    // Universal Fallback: read directly from standard Antigravity session transcripts
+  // Primary native source: Read directly from standard Antigravity transcripts
+  if (fs.existsSync(brainDir)) {
     try {
       const convDirs = fs.readdirSync(brainDir, { withFileTypes: true });
       for (const d of convDirs) {
         if (!d.isDirectory()) continue;
-        const transcriptPath = path.join(brainDir, d.name, ".system_generated", "logs", "transcript.jsonl");
-        if (!fs.existsSync(transcriptPath)) continue;
+        const dirPath = path.join(brainDir, d.name);
+        try {
+          // Optimization: skip sessions whose folder has not been modified in the last 7 days
+          const stats = fs.statSync(dirPath);
+          if (stats.mtimeMs < weekStart) continue;
 
-        const rl = readline.createInterface({
-          input: fs.createReadStream(transcriptPath),
-          crlfDelay: Infinity,
-        });
+          const transcriptPath = path.join(dirPath, ".system_generated", "logs", "transcript.jsonl");
+          if (!fs.existsSync(transcriptPath)) continue;
 
-        for await (const line of rl) {
-          if (!line.trim()) continue;
-          try {
-            const row = JSON.parse(line);
-            if (row.input_tokens || row.output_tokens) {
-              const ts = new Date(row.created_at || row.timestamp).getTime();
+          const content = fs.readFileSync(transcriptPath, "utf8");
+          const lines = content.split("\n");
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            // High-speed string pre-filter: skip lines that do not carry token metrics
+            if (!line.includes("input_tokens")) continue;
+            try {
+              const row = JSON.parse(line);
               const toks = (row.input_tokens || 0) + (row.output_tokens || 0);
+              if (toks <= 0) continue;
+              const ts = new Date(row.created_at || row.timestamp).getTime();
               const model = row.model || "Otro";
               processRecord(ts, model, toks);
-            }
-          } catch (e) {}
-        }
+            } catch (_) {}
+          }
+        } catch (_) {}
       }
-    } catch (e) {}
+    } catch (_) {}
   }
 
+  // Format model breakdowns sorted by highest usage
   const formatModels = (mMap) => {
     return Object.entries(mMap)
       .map(([name, tokens]) => ({
@@ -165,7 +161,9 @@ async function compute() {
 
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(result, null, 2), "utf8");
-  console.log("Token stats computed successfully:", result.daily.tokens_fmt, result.daily.cost_fmt);
+  console.log("Token stats calculated successfully from native transcripts:");
+  console.log("  Today: ", result.daily.tokens_fmt, result.daily.cost_fmt, result.daily.models.map(m => m.name + ": " + m.tokens_fmt).join(", "));
+  console.log("  Week:  ", result.weekly.tokens_fmt, result.weekly.cost_fmt, result.weekly.models.map(m => m.name + ": " + m.tokens_fmt).join(", "));
 }
 
 compute().catch(console.error);
