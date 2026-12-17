@@ -55,16 +55,26 @@ export const plotFor = (index, address, seed = 0) => {
 export const helperFor = (address) => HELPERS[hashOf(address) % HELPERS.length];
 
 // Draw a cozy chibi farmer (44x56 px box, feet on bottom).
-export function farmer(person, status, { facingLeft = false, napping = false, programColor = "#58b368" } = {}) {
+// action: "water" (watering can) | "shovel" (digging with shovel) | "hoe" (tilling soil)
+// broken: true if tool is snapped/broken
+export function farmer(person, status, { facingLeft = false, napping = false, programColor = "#58b368", action = "water", broken = false } = {}) {
   const working = status === "working";
   const blocked = status === "blocked";
   const done = status === "done";
+  const isBroken = broken || blocked;
+
   const bob = working
-    ? { from: 0, to: -3, period: 650 }
+    ? (isBroken
+      ? { from: 0, to: -2, period: 280 }
+      : action === "shovel"
+        ? { from: 0, to: -4, period: 500 }
+        : action === "hoe"
+          ? { from: 0, to: -4, period: 550 }
+          : { from: 0, to: -3, period: 650 })
     : done
       ? { from: 0, to: -8, period: 420 }
       : blocked
-        ? { from: 0, to: -4, period: 360 }
+        ? { from: 0, to: -5, period: 340 }
         : null;
 
   const body = div().relative().w(44).h(56);
@@ -88,32 +98,133 @@ export function farmer(person, status, { facingLeft = false, napping = false, pr
   fig.child(div().absolute().left(17).top(36).size(2).rounded_full().bg("#f6d98a"));
   fig.child(div().absolute().left(25).top(36).size(2).rounded_full().bg("#f6d98a"));
 
-  // Arms (raised when blocked/done, holding watering can/tool when working)
-  if (blocked || done) {
+  // Arms and Tools
+  if (done) {
+    // Joyful celebration arms raised
     fig.child(div().absolute().left(7).top(23).w(6).h(11).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
     fig.child(div().absolute().left(31).top(23).w(6).h(11).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
     fig.child(div().absolute().left(8).top(21).size(4).rounded_full().bg(person.skin));
     fig.child(div().absolute().left(32).top(21).size(4).rounded_full().bg(person.skin));
-  } else {
+  } else if (!working && !blocked) {
+    // Idle posture
     fig.child(div().absolute().left(8).top(33).w(5).h(9).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
     fig.child(div().absolute().left(31).top(33).w(5).h(9).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
-    if (working) {
-      // Watering can colored by agent program
-      const canX = facingLeft ? 1 : 32;
+    if (!napping) {
+      // Warm cider mug
+      fig.child(div().absolute().left(33).top(36).w(6).h(6).rounded(2).bg(programColor).border_1().border_color("#3b2516"));
+    }
+  } else if (isBroken) {
+    // BROKEN TOOL STATE (either blocked or accidental tool snap while working)
+    // Farmer in shock: left arm on head in dismay, right arm clutching broken handle/stump
+    fig.child(div().absolute().left(7).top(21).w(6).h(11).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
+    fig.child(div().absolute().left(8).top(18).size(4).rounded_full().bg(person.skin));
+    fig.child(div().absolute().left(28).top(30).w(7).h(7).rounded(2).bg(person.shirt).border_1().border_color("#3d2b22"));
+    fig.child(div().absolute().left(32).top(32).size(4).rounded_full().bg(person.skin));
+
+    if (action === "shovel") {
+      // Pala rota: snapped wooden shaft in hand, metal blade stuck against a rock with crack spark
+      fig.child(div().absolute().left(31).top(26).w(7).h(4).rounded(2).bg("#593a24").border_1().border_color("#3d2516"));
+      fig.child(div().absolute().left(33).top(29).w(3).h(8).bg("#8a5a2e").border_1().border_color("#593a24"));
+      fig.child(div().absolute().left(32).top(36).w(5).h(2).bg("#d9822b")); // wood splinters
+      // Stubborn rock
+      fig.child(div().absolute().left(29).top(47).w(8).h(5).rounded(2).bg("#71777d").border_1().border_color("#45494d"));
+      // Blade stuck in ground
+      fig.child(div().absolute().left(33).top(45).w(9).h(8).rounded_b(4).bg("#8c9ba6").border_1().border_color("#475560"));
+      // Snapped lower stick
+      fig.child(div().absolute().left(36).top(40).w(3).h(6).bg("#8a5a2e").border_1().border_color("#593a24"));
+      fig.child(div().absolute().left(35).top(39).w(5).h(2).bg("#d9822b"));
+      // Break crack effect
+      fig.child(div().absolute().left(32).top(36).text_size(9).child("💥"));
+    } else if (action === "hoe") {
+      // Azadón roto: iron head popped off, bare wooden stick with frayed splinters
+      fig.child(div().absolute().left(31).top(28).w(4).h(10).bg("#9c7442").border_1().border_color("#5c4021"));
+      fig.child(div().absolute().left(30).top(37).w(6).h(2).bg("#db9146")); // splinters
+      // Detached iron hoe head lying in the furrow
+      fig.child(div().absolute().left(38).top(48).w(7).h(5).rounded(2).bg("#47525a").border_1().border_color("#22282c"));
+      // Spark
+      fig.child(div().absolute().left(34).top(36).text_size(8).child("⚡"));
+    } else {
+      // Regadera rota / fuga: dented watering can tipped over, broken spout, spilled puddle
+      fig.child(div().absolute().left(32).top(43).w(10).h(7).rounded(2).bg(programColor).border_1().border_color("#2e2420"));
+      fig.child(div().absolute().left(44).top(47).w(5).h(3).rounded(1).bg(programColor).border_1().border_color("#2e2420"));
+      fig.child(div().absolute().left(28).top(49).w(20).h(4).rounded_full().bg("#6ec6ff").opacity(0.8)); // puddle
+      fig.child(div().absolute().left(34).top(39).text_size(9).child("💥"));
+    }
+  } else {
+    // NORMAL WORKING ACTIVITIES (water, shovel, hoe)
+    if (action === "shovel") {
+      // PALA: digging rhythmically with flying soil particles
+      fig.child(div().absolute().left(8).top(33).w(5).h(9).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(28).top(31).w(7).h(7).rounded(2).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(32).top(32).size(4).rounded_full().bg(person.skin));
+      // Shovel D-grip
+      fig.child(div().absolute().left(31).top(26).w(7).h(4).rounded(2).bg("#593a24").border_1().border_color("#3d2516"));
+      // Wooden shaft
+      fig.child(div().absolute().left(33).top(29).w(3).h(16).bg("#8a5a2e").border_1().border_color("#593a24"));
+      // Steel shovel blade
+      fig.child(div().absolute().left(32).top(44).w(9).h(8).rounded_b(4).bg("#8c9ba6").border_1().border_color("#475560"));
+      fig.child(div().absolute().left(34).top(45).w(2).h(6).bg("#dce6ed"));
+      // Small soil mound
+      fig.child(div().absolute().left(30).top(50).w(12).h(3).rounded_t(2).bg("#472d16"));
+      // Flying dirt particles
       fig.child(
-        div().absolute().left(canX).top(36).w(10).h(8).rounded(2).bg(programColor).border_1().border_color("#2e2420")
+        div().absolute().left(37).top(43).size(3).rounded_full().bg("#613b19")
+          .loop("top", { from: 46, to: 38, period: 480 })
+          .loop("left", { from: 35, to: 41, period: 480 })
+          .loop("opacity", { from: 1, to: 0.1, period: 480 })
+      );
+      fig.child(
+        div().absolute().left(34).top(44).size(2).rounded_full().bg("#40240d")
+          .loop("top", { from: 48, to: 41, period: 520 })
+          .loop("opacity", { from: 1, to: 0.2, period: 520 })
+      );
+    } else if (action === "hoe") {
+      // AZADÓN / ARANDO: tilling furrows with dust puffs
+      fig.child(div().absolute().left(8).top(33).w(5).h(9).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(28).top(31).w(7).h(7).rounded(2).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(32).top(33).size(4).rounded_full().bg(person.skin));
+      // Ash wood shaft
+      fig.child(div().absolute().left(32).top(29).w(4).h(15).bg("#9c7442").border_1().border_color("#5c4021"));
+      // Forged iron joint & blade
+      fig.child(div().absolute().left(34).top(43).w(4).h(3).bg("#363d42"));
+      fig.child(div().absolute().left(36).top(44).w(7).h(7).rounded_b(2).bg("#47525a").border_1().border_color("#22282c"));
+      // Tilled furrow groove
+      fig.child(div().absolute().left(33).top(50).w(14).h(3).rounded(1).bg("#38210d"));
+      // Dust puffs
+      fig.child(
+        div().absolute().left(40).top(44).size(3).rounded_full().bg("#c2a378")
+          .loop("top", { from: 46, to: 39, period: 540 })
+          .loop("opacity", { from: 0.8, to: 0.1, period: 540 })
+      );
+      fig.child(
+        div().absolute().left(37).top(45).size(2).rounded_full().bg("#d6be9a")
+          .loop("top", { from: 47, to: 41, period: 590 })
+          .loop("opacity", { from: 0.7, to: 0.1, period: 590 })
+      );
+    } else {
+      // REGADERA: watering crops with drops
+      fig.child(div().absolute().left(8).top(33).w(5).h(9).rounded(3).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(30).top(32).w(6).h(8).rounded(2).bg(person.shirt).border_1().border_color("#3d2b22"));
+      fig.child(div().absolute().left(33).top(34).size(4).rounded_full().bg(person.skin));
+      const canX = facingLeft ? 1 : 34;
+      fig.child(
+        div().absolute().left(canX).top(35).w(10).h(8).rounded(2).bg(programColor).border_1().border_color("#2e2420")
           .child(div().absolute().left(facingLeft ? -4 : 9).top(2).w(5).h(2).bg(programColor))
       );
+      // Can handle
+      fig.child(div().absolute().left(canX - 1).top(32).w(6).h(4).rounded_t(2).border_1().border_color("#2e2420"));
       // Animated water droplets
-      const dropX = facingLeft ? -2 : 42;
+      const dropX = facingLeft ? -2 : 44;
       fig.child(
         div().absolute().left(dropX).top(40).size(3).rounded_full().bg("#6ec6ff")
           .loop("top", { from: 40, to: 50, period: 550 })
           .loop("opacity", { from: 1, to: 0.1, period: 550 })
       );
-    } else if (!napping) {
-      // Warm cider/coffee mug when idle
-      fig.child(div().absolute().left(33).top(36).w(6).h(6).rounded(2).bg(programColor).border_1().border_color("#3b2516"));
+      fig.child(
+        div().absolute().left(dropX + 3).top(43).size(2).rounded_full().bg("#9fe0ff")
+          .loop("top", { from: 42, to: 52, period: 620 })
+          .loop("opacity", { from: 1, to: 0.1, period: 620 })
+      );
     }
   }
 
@@ -124,6 +235,7 @@ export function farmer(person, status, { facingLeft = false, napping = false, pr
   // Rosy cheeks
   head.child(div().absolute().left(3).top(11).w(4).h(2).rounded_full().bg("#f28b9a").opacity(0.65));
   head.child(div().absolute().left(15).top(11).w(4).h(2).rounded_full().bg("#f28b9a").opacity(0.65));
+
   // Eyes
   if (napping) {
     head.child(div().absolute().left(5).top(9).w(4).h(1).bg("#3d2b22"));
@@ -131,17 +243,34 @@ export function farmer(person, status, { facingLeft = false, napping = false, pr
   } else if (done) {
     head.child(div().absolute().left(5).top(8).w(4).h(2).rounded_t(2).bg("#3d2b22"));
     head.child(div().absolute().left(13).top(8).w(4).h(2).rounded_t(2).bg("#3d2b22"));
+  } else if (isBroken) {
+    // Alarmed / stunned wide eyes
+    head.child(div().absolute().left(5).top(7).size(4).rounded_full().bg("#2b1f1a"));
+    head.child(div().absolute().left(13).top(7).size(4).rounded_full().bg("#2b1f1a"));
+    head.child(div().absolute().left(6).top(8).size(1).bg("#ffffff"));
+    head.child(div().absolute().left(14).top(8).size(1).bg("#ffffff"));
   } else {
     head.child(div().absolute().left(6).top(8).size(3).rounded_full().bg("#2b1f1a"));
     head.child(div().absolute().left(13).top(8).size(3).rounded_full().bg("#2b1f1a"));
   }
+
   // Mouth
-  if (blocked) {
-    head.child(div().absolute().left(9).top(13).w(4).h(3).rounded_full().bg("#a83232"));
+  if (isBroken) {
+    // Agonized / shocked "O" mouth
+    head.child(div().absolute().left(9).top(12).w(4).h(4).rounded_full().bg("#a83232"));
   } else {
     head.child(div().absolute().left(9).top(13).w(4).h(2).rounded_b(2).bg("#8a4b3a"));
   }
   fig.child(head);
+
+  // Animated sweat drop when broken or blocked
+  if (isBroken) {
+    fig.child(
+      div().absolute().left(facingLeft ? 6 : 33).top(10).w(3).h(5).rounded_full().bg("#52b7ff")
+        .loop("top", { from: 9, to: 15, period: 520 })
+        .loop("opacity", { from: 1, to: 0.2, period: 520 })
+    );
+  }
 
   // Straw sun hat
   fig.child(div().absolute().left(5).top(11).w(34).h(5).rounded_full().bg("#f0cf7b").border_1().border_color("#a88339"));
@@ -151,7 +280,6 @@ export function farmer(person, status, { facingLeft = false, napping = false, pr
   body.child(fig);
   return body;
 }
-
 // Draw a raised wooden crop bed (bancal, 108x54 px).
 // stage: 0 = empty/soil, 1 = sprouts, 2 = half-grown, 3 = full/harvest
 export function cropBed(type, status, stage = 3) {

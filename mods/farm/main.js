@@ -15,6 +15,7 @@ const PLOT_SLOT = 148;
 const FARM_CHAT = [
   "buena cosecha", "☕", "riego listo", "🐄 muuu", "🌻",
   "lgtm", "a sembrar", "🐑 beee", "todo verde", "descanso...",
+  "¡se rompió la pala! 💥", "afilando azadón", "cuidado con las piedras",
 ];
 const CONFETTI = ["#f6c945", "#e05252", "#58b368", "#4f86f7", "#e88da3", "#f08c3a"];
 const STATUS_COLOR = { working: "#3d8be0", blocked: "#e05252", done: "#58c26b", idle: "#9aa0aa" };
@@ -573,20 +574,49 @@ export default class Farm extends View {
         if (a.status === "idle") {
           idleFarmers.push({ agent: a, person, pColor, napping });
         } else {
+          // Diverse farming activities: hoe (arando), water (regando), shovel (cavando)
+          const ACTIONS = ["hoe", "water", "shovel"];
+          const action = ACTIONS[(i + growthStage + A.hashOf(a.address)) % ACTIONS.length];
+
+          // Broken tool logic:
+          // 1. Blocked status ALWAYS breaks the tool (visual reason why the agent is stuck!)
+          // 2. Working status: if multiple agents are working, the last one has a broken tool.
+          //    If 1 agent is working, they have a broken tool when growthStage === 3 and hash % 2 === 0
+          const workingAgents = activeLocalAgents.filter((ag) => ag.status === "working");
+          const isBroken =
+            a.status === "blocked" ||
+            (a.status === "working" && (
+              (workingAgents.length > 1 && a.address === workingAgents[workingAgents.length - 1].address) ||
+              (workingAgents.length === 1 && growthStage === 3 && (A.hashOf(a.address) % 2 === 0))
+            ));
+
           plotCard.child(
             div().absolute().left(-10).top(compact ? -15 : -12).child(
-              A.farmer(person, a.status, { programColor: pColor })
+              A.farmer(person, a.status, { programColor: pColor, action, broken: isBroken })
             )
           );
 
           // Status speech bubble
           if (a.status === "blocked") {
             const urgent = nowMs - changed > ALARM_AFTER;
+            let bubbleText = urgent ? "¡SOCORRO!" : "¡AYUDA!";
+            if (action === "shovel") bubbleText = urgent ? "¡PALA ROTA!" : "¡SE ROMPIÓ!";
+            else if (action === "hoe") bubbleText = urgent ? "¡AZADÓN ROTO!" : "¡MI AZADÓN!";
+            else if (action === "water") bubbleText = urgent ? "¡SIN AGUA!" : "¡FUGA!";
+
             plotCard.child(
               div().absolute().left(14).top(compact ? -24 : -28).px(7).py(1).rounded(6).bg("#e05252")
                 .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
                 .loop("opacity", { from: 0.4, to: 1, period: 450 })
-                .child(urgent ? "¡SOCORRO!" : "¡AGUA!")
+                .child(bubbleText)
+            );
+          } else if (a.status === "working" && isBroken) {
+            const toolAlert = action === "shovel" ? "¡PALA ROTA!" : action === "hoe" ? "¡AZADÓN ROTO!" : "¡FUGA!";
+            plotCard.child(
+              div().absolute().left(14).top(compact ? -24 : -28).px(6).py(1).rounded(6).bg("#d97706")
+                .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
+                .loop("opacity", { from: 0.6, to: 1, period: 500 })
+                .child(toolAlert)
             );
           } else if (a.status === "done") {
             plotCard.child(
