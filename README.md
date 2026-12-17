@@ -9,10 +9,20 @@ Layout temático interactivo y mod pixel art para [Herdr](https://herdr.app), do
 ## ✨ Características
 
 - 🚜 **Agricultores reactivos:**
-  - **Trabajando (`working`):** El agricultor riega sus cultivos y las plantas crecen en vivo desde brotes hasta la cosecha final según la duración de la tarea.
-  - **Completado (`done`):** Confeti dorado de celebración y huerto listo para cosechar.
-  - **Bloqueado (`blocked`):** Globo de diálogo pidiendo ayuda o agua (`¡SOCORRO!`).
-  - **En reposo (`idle`):** Descansan en la zona de fardos de heno (*Hay Lounge*).
+  - **Trabajando (`working`):** Los agricultores realizan diferentes labores de campo de forma variada y orgánica:
+    - 💧 **Regar (`water`):** Regadera con gotas animadas cayendo sobre los bancales.
+    - ⛏️ **Cavar con pala (`shovel`):** Pala de acero clavándose rítmicamente en el suelo con terrones de tierra volando.
+    - 🌾 **Arar con azadón (`hoe`):** Azadón de forja abriendo surcos en la tierra y levantando nubecillas de polvo rústico.
+    - Los cultivos crecen en vivo desde brotes iniciales hasta la cosecha madura según progresa la tarea.
+  - **Herramientas rotas y accidentes (`broken`):**
+    - Si un agente se bloquea (`blocked`) o tiene un traspié faenando, ¡su herramienta se rompe cómicamente!
+    - **Pala rota:** Mango de madera partido en dos con astillas; el granjero sujeta el cabo mientras la hoja de acero queda encallada contra una roca con chispas (`💥`).
+    - **Azadón quebrado:** La cabeza de forja sale despedida al surco con chispas (`⚡`).
+    - **Regadera con fuga:** Regadera abollada en el suelo y charco de agua derramada a los pies.
+    - Animación de susto: ojos desorbitados, boca abierta en shock (`O`), temblor y gota de sudor (`💦`).
+  - **Completado (`done`):** Celebración con brazos alzados y lluvia de confeti dorado sobre el huerto cosechado.
+  - **Bocadillos de diálogo reactivos:** Diálogos contextuales según la herramienta (`¡PALA ROTA!`, `¡AZADÓN ROTO!`, `¡SIN AGUA!`, `¡SOCORRO!`).
+  - **En reposo (`idle`):** Descansan tomando sidra caliente o echando una siesta en la zona de fardos de heno (*Hay Lounge*).
 - 🌽 **100% Huertos de cultivo:** Bancales elevados con cosechas generadas dinámicamente y variadas (zanahorias, calabazas, remolachas, lavanda, berenjenas, pimientos, etc.).
 - 🏷️ **Placas de identificación claras:** 2 líneas legibles por bancal (Línea 1: Proyecto/Espacio, Línea 2: Agente/Tarea).
 - 🪙 **Panel de telemetría y costes estilo cartel de madera rústica:**
