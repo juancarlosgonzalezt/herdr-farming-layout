@@ -579,26 +579,18 @@ export default class Farm extends View {
           const action = ACTIONS[(i + growthStage + A.hashOf(a.address)) % ACTIONS.length];
 
           // Broken tool logic:
-          // 1. Blocked status ALWAYS breaks the tool (visual reason why the agent is stuck!)
-          // 2. Working status: if multiple agents are working, the last one has a broken tool.
-          //    If 1 agent is working, they have a broken tool when growthStage === 3 and hash % 2 === 0
-          const workingAgents = activeLocalAgents.filter((ag) => ag.status === "working");
-          const isBroken =
-            a.status === "blocked" ||
-            (a.status === "working" && (
-              (workingAgents.length > 1 && a.address === workingAgents[workingAgents.length - 1].address) ||
-              (workingAgents.length === 1 && growthStage === 3 && (A.hashOf(a.address) % 2 === 0))
-            ));
+          // Broken tools happen ONLY when an agent is genuinely blocked (waiting for user input, error, etc.)
+          const isBroken = a.status === "blocked";
 
           // Farmer moving container across the crop bed
           const farmerBox = div().absolute().top(compact ? -15 : -12);
 
-          if (a.status === "working" && !isBroken) {
+          if (a.status === "working") {
             // Patrol / walking movement across the crop bed (from left: -2 to left: 62)
             // Period varies per agent hash so different farmers walk at their own pace
             const walkPeriod = 4200 + (A.hashOf(a.address) % 5) * 500;
             farmerBox.left(-2).loop("left", { from: -2, to: 62, period: walkPeriod });
-          } else if (isBroken || a.status === "blocked") {
+          } else if (a.status === "blocked") {
             // Center of crop bed (left: 32), stopped in dismay looking at broken tool
             farmerBox.left(32);
           } else if (a.status === "done") {
@@ -625,14 +617,6 @@ export default class Farm extends View {
                 .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
                 .loop("opacity", { from: 0.4, to: 1, period: 450 })
                 .child(bubbleText)
-            );
-          } else if (a.status === "working" && isBroken) {
-            const toolAlert = action === "shovel" ? "¡PALA ROTA!" : action === "hoe" ? "¡AZADÓN ROTO!" : "¡FUGA!";
-            farmerBox.child(
-              div().absolute().left(-4).top(compact ? -16 : -20).px(6).py(1).rounded(6).bg("#d97706")
-                .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
-                .loop("opacity", { from: 0.6, to: 1, period: 500 })
-                .child(toolAlert)
             );
           } else if (a.status === "done") {
             farmerBox.child(
