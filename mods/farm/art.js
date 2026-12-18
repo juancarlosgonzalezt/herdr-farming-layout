@@ -85,9 +85,19 @@ export function farmer(person, status, { facingLeft = false, napping = false, pr
   const fig = div().absolute().left(0).top(0).w(44).h(54);
   if (bob) fig.loop("top", bob);
 
-  // Boots
-  fig.child(div().absolute().left(14).top(46).w(6).h(6).rounded(2).bg("#593a24").border_1().border_color("#3b2516"));
-  fig.child(div().absolute().left(24).top(46).w(6).h(6).rounded(2).bg("#593a24").border_1().border_color("#3b2516"));
+  // Boots (alternating walking step animation when working)
+  const leftBoot = div().absolute().left(14).w(6).h(6).rounded(2).bg("#593a24").border_1().border_color("#3b2516");
+  const rightBoot = div().absolute().left(24).w(6).h(6).rounded(2).bg("#593a24").border_1().border_color("#3b2516");
+
+  if (working && !isBroken) {
+    leftBoot.top(46).loop("top", { from: 46, to: 43, period: 340 });
+    rightBoot.top(43).loop("top", { from: 43, to: 46, period: 340 });
+  } else {
+    leftBoot.top(46);
+    rightBoot.top(46);
+  }
+  fig.child(leftBoot);
+  fig.child(rightBoot);
 
   // Overalls & shirt torso
   fig.child(div().absolute().left(13).top(31).w(18).h(16).rounded(4).bg(person.shirt).border_1().border_color("#3d2b22"));

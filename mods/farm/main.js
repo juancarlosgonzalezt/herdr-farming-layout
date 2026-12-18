@@ -590,13 +590,29 @@ export default class Farm extends View {
               (workingAgents.length === 1 && growthStage === 3 && (A.hashOf(a.address) % 2 === 0))
             ));
 
-          plotCard.child(
-            div().absolute().left(-10).top(compact ? -15 : -12).child(
-              A.farmer(person, a.status, { programColor: pColor, action, broken: isBroken })
-            )
+          // Farmer moving container across the crop bed
+          const farmerBox = div().absolute().top(compact ? -15 : -12);
+
+          if (a.status === "working" && !isBroken) {
+            // Patrol / walking movement across the crop bed (from left: -2 to left: 62)
+            // Period varies per agent hash so different farmers walk at their own pace
+            const walkPeriod = 4200 + (A.hashOf(a.address) % 5) * 500;
+            farmerBox.left(-2).loop("left", { from: -2, to: 62, period: walkPeriod });
+          } else if (isBroken || a.status === "blocked") {
+            // Center of crop bed (left: 32), stopped in dismay looking at broken tool
+            farmerBox.left(32);
+          } else if (a.status === "done") {
+            // Center of crop bed (left: 32), celebrating harvest
+            farmerBox.left(32);
+          } else {
+            farmerBox.left(14);
+          }
+
+          farmerBox.child(
+            A.farmer(person, a.status, { programColor: pColor, action, broken: isBroken })
           );
 
-          // Status speech bubble
+          // Status speech bubble (aligned directly on top of the farmer)
           if (a.status === "blocked") {
             const urgent = nowMs - changed > ALARM_AFTER;
             let bubbleText = urgent ? "¡SOCORRO!" : "¡AYUDA!";
@@ -604,23 +620,23 @@ export default class Farm extends View {
             else if (action === "hoe") bubbleText = urgent ? "¡AZADÓN ROTO!" : "¡MI AZADÓN!";
             else if (action === "water") bubbleText = urgent ? "¡SIN AGUA!" : "¡FUGA!";
 
-            plotCard.child(
-              div().absolute().left(14).top(compact ? -24 : -28).px(7).py(1).rounded(6).bg("#e05252")
+            farmerBox.child(
+              div().absolute().left(-4).top(compact ? -16 : -20).px(7).py(1).rounded(6).bg("#e05252")
                 .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
                 .loop("opacity", { from: 0.4, to: 1, period: 450 })
                 .child(bubbleText)
             );
           } else if (a.status === "working" && isBroken) {
             const toolAlert = action === "shovel" ? "¡PALA ROTA!" : action === "hoe" ? "¡AZADÓN ROTO!" : "¡FUGA!";
-            plotCard.child(
-              div().absolute().left(14).top(compact ? -24 : -28).px(6).py(1).rounded(6).bg("#d97706")
+            farmerBox.child(
+              div().absolute().left(-4).top(compact ? -16 : -20).px(6).py(1).rounded(6).bg("#d97706")
                 .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff")
                 .loop("opacity", { from: 0.6, to: 1, period: 500 })
                 .child(toolAlert)
             );
           } else if (a.status === "done") {
-            plotCard.child(
-              div().absolute().left(14).top(compact ? -24 : -28).px(7).py(1).rounded(6).bg("#58a868")
+            farmerBox.child(
+              div().absolute().left(-6).top(compact ? -16 : -20).px(7).py(1).rounded(6).bg("#58a868")
                 .text_size(compact ? 10 : 11).font_bold().text_color("#ffffff").child("✓ ¡COSECHA!")
             );
             // Golden harvest confetti
@@ -633,10 +649,21 @@ export default class Farm extends View {
               );
             }
           }
+
+          // Hover thought cloud showing terminal title (moves along with the walking farmer)
+          if (this.hovered === a.address && a.title) {
+            farmerBox.child(
+              div().absolute().left(-16).top(compact ? -34 : -40).px(8).py(compact ? 1 : 2).rounded(8).bg("#ffffff")
+                .border_2().border_color("#6b4930").text_size(compact ? 11 : 12).font_bold().text_color("#1f140d")
+                .max_w(220).overflow_hidden().whitespace_nowrap().child(`💭 ${a.title}`)
+            );
+          }
+
+          plotCard.child(farmerBox);
         }
 
-        // Hover thought cloud showing terminal title
-        if (this.hovered === a.address && a.title) {
+        // Hover thought cloud for idle farmers on empty plots
+        if (a.status === "idle" && this.hovered === a.address && a.title) {
           plotCard.child(
             div().absolute().left(-12).top(compact ? -38 : -44).px(8).py(compact ? 1 : 2).rounded(8).bg("#ffffff")
               .border_2().border_color("#6b4930").text_size(compact ? 11 : 12).font_bold().text_color("#1f140d")
